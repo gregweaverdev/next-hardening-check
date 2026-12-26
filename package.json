@@ -1,6 +1,6 @@
 {
   "name": "next-hardening-check",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency command-line check of Next.js and React apps for outdated versions, exposed secrets, committed .env files, missing security headers and unguarded API routes.",
   "type": "module",
   "bin": {

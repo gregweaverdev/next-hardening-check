@@ -26,7 +26,7 @@ Options:
   -v, --version      Show the version
 
 Local checks:
-  Next.js version against CVE-2025-29927 and outdated major versions
+  Next.js version against CVE-2025-29927, the November and December 2026 security releases, and outdated major versions
   Secrets exposed through NEXT_PUBLIC_* variables or client components
   .env / .env.local tracked in git or not covered by .gitignore
   Security headers and productionBrowserSourceMaps in next.config.*

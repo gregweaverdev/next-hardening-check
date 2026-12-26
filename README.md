@@ -5,6 +5,7 @@ A small, zero-dependency command-line tool that runs read-only security hardenin
 Local project checks (`--dir`):
 
 - the Next.js version in `package.json` (and the installed version in `node_modules`, if present) against CVE-2025-29927, the middleware authorisation bypass fixed in 12.3.5, 13.5.9, 14.2.25 and 15.2.3, plus outdated major versions
+- the same Next.js version against the 3 November 2026 and 15 December 2026 Next.js security releases. Versions up to 15.5.29 (and 13.x, 14.x and 15.0 to 15.4) are flagged with an upgrade to 15.5.31 or later, and 16.0.0 to 16.5.1 are flagged with an upgrade to 16.5.2 or later
 - secrets exposed to the browser through `NEXT_PUBLIC_*` variables, such as `SERVICE_ROLE`, `SECRET`, `PRIVATE_KEY`, `STRIPE_SECRET`, `OPENAI_API_KEY` and `DATABASE_URL`, and server-only secrets read inside `"use client"` components
 - `.env` and `.env.local` files tracked by git, or not covered by `.gitignore`
 - security headers set in `next.config.*`, and whether `productionBrowserSourceMaps: true` is switched on

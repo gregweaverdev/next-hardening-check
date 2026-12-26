@@ -8,6 +8,24 @@ const SOURCE_EXT = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts"
 
 // Minimum patched releases for CVE-2025-29927 (middleware authorisation bypass), per major line.
 const CVE_2025_29927 = { 12: "12.3.5", 13: "13.5.9", 14: "14.2.25", 15: "15.2.3" };
+
+// Next.js security releases of 3 November 2026 (15.5.29 / 16.4.5) and 15 December 2026 (15.5.31 / 16.5.2).
+// Sources: https://nextjs.org/blog/november-2026-security-release, https://nextjs.org/blog/december-2026-security-release
+// and the vercel/next.js GitHub security advisories.
+// Each entry: lowest affected version, highest affected version, patched release to upgrade to.
+// Lines with no backport (13.x, 14.x and 15.0 to 15.4) are pointed at the 15.5 maintenance release.
+const SECURITY_RELEASES_2026 = [
+  { from: "13.0.0", to: "15.5.29", fixed: "15.5.31" },
+  { from: "16.0.0", to: "16.5.1", fixed: "16.5.2" },
+];
+const NOVEMBER_2026 = [
+  { from: "0.0.0", to: "15.5.28" },
+  { from: "16.0.0", to: "16.4.4" },
+];
+
+function inRange(parts, from, to) {
+  return cmp(parts, parseVersion(from).parts) >= 0 && cmp(parts, parseVersion(to).parts) <= 0;
+}
 const CURRENT_MAJOR = 16;
 
 const SECRET_NAME = /(SERVICE_ROLE|SECRET|PRIVATE_KEY|PRIVATE|PASSWORD|PASSWD|DATABASE_URL|DB_URL|API_KEY|ACCESS_KEY|AUTH_TOKEN|SIGNING_KEY|WEBHOOK)/i;
@@ -112,6 +130,15 @@ export async function scanRepo(dirInput) {
         add("WARN", "next-version", `${label} is on an outdated major version. Plan an upgrade to a supported release line.`);
       } else {
         add("PASS", "next-version", `${label} is not affected by CVE-2025-29927.`);
+      }
+      const dec = SECURITY_RELEASES_2026.find((r) => inRange(v.parts, r.from, r.to));
+      if (dec) {
+        const nov = NOVEMBER_2026.some((r) => inRange(v.parts, r.from, r.to));
+        const which = nov ? "the 3 November and 15 December 2026" : "the 15 December 2026";
+        const target = major < 15 || (major === 15 && v.parts[1] < 5) ? `${dec.fixed} or later (the maintained 15.5 line)` : `${dec.fixed} or later on the ${major}.x line`;
+        add("FAIL", "next-security-releases", `${label} is missing ${which} Next.js security releases. Upgrade to ${target}.`);
+      } else if (major >= 13) {
+        add("PASS", "next-security-releases", `${label} includes the 3 November and 15 December 2026 Next.js security releases.`);
       }
       if (v.pre && /canary|rc|beta/.test(v.pre)) {
         add("WARN", "next-version", `${label} is a pre-release build. Pre-release builds do not get the same security backports as stable releases.`);

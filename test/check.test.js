@@ -159,3 +159,38 @@ test("live scan flags missing headers, X-Powered-By, exposed .env and public sou
 test("normaliseUrl adds https", () => {
   assert.equal(normaliseUrl("example.com").href, "https://example.com/");
 });
+
+async function versionStatus(version) {
+  const dir = await makeProject({ "package.json": JSON.stringify({ dependencies: { next: version } }) });
+  try {
+    const r = await scanRepo(dir);
+    return byCheck(r, "next-security-releases");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("flags Next.js 15.5.28 as missing the November and December 2026 security releases", async () => {
+  const [res] = await versionStatus("15.5.28");
+  assert.equal(res.status, "FAIL");
+  assert.match(res.message, /3 November and 15 December 2026/);
+  assert.match(res.message, /15\.5\.31/);
+});
+
+test("passes Next.js 15.5.31 for the November and December 2026 security releases", async () => {
+  const [res] = await versionStatus("15.5.31");
+  assert.equal(res.status, "PASS");
+});
+
+test("flags 15.5.29, 14.2.35, 15.4.11, 16.4.5 and 16.5.1, and passes 16.5.2 and 16.5.3", async () => {
+  for (const v of ["15.5.29", "14.2.35", "15.4.11", "16.5.1", "16.4.5"]) {
+    const [res] = await versionStatus(v);
+    assert.equal(res.status, "FAIL", v);
+  }
+  for (const v of ["16.5.2", "16.5.3"]) {
+    const [res] = await versionStatus(v);
+    assert.equal(res.status, "PASS", v);
+  }
+  const [dec] = await versionStatus("15.5.29");
+  assert.match(dec.message, /missing the 15 December 2026/);
+});
